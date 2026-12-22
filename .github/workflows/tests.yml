@@ -1,0 +1,40 @@
+name: Portfolio browser tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: python -m pip install -r requirements.txt
+
+      - run: python -m playwright install --with-deps chromium
+
+      - name: Run browser tests
+        env:
+          SAVE_SCREENSHOTS: '1'
+        run: |
+          set -o pipefail
+          python -m unittest -v test_portfolio 2>&1 | tee results.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chromium-results
+          path: |
+            results.txt
+            evidence/
